@@ -1,0 +1,60 @@
+# Config for fetch-sta / fetch-wf / fetch-picks / find-extent / find-pickers / report-sta; each uses the keys it needs.
+# Always quote net/sta/chan/loc values (a bare * is a YAML alias, and 00 is a number).
+
+client: "SCEDC"            # data centre name (IRIS, USGS, GFZ, ...) or a full base URL
+earthscope_auth: "auto"   # send EarthScope token: auto | true | false
+
+# Geographic box (all optional)
+minlat: 32.54
+maxlat: 34.15
+minlon: -117.87
+maxlon: -115.27
+
+# Time window (UTC, ISO 8601)
+starttime: "2025-01-01T00:00:00"
+endtime: "2026-01-01T00:00:00"
+
+# Channel selection: wildcards (* ?) and comma-separated lists allowed
+net: "CI"
+sta: "EML,RCR,MTG,SDG"
+chan: "HH?"
+loc: "--,01"                  # use "--" for an empty location code
+
+# Station metadata
+level: "response"         # network | station | channel | response
+staxml: "output/stations.xml"   # written by fetch-sta; read by fetch-wf and report-sta
+
+# Waveforms
+outdir: "output"          # waveforms go to <outdir>/waveforms/NET/STA/, reports to <outdir>/reports/
+format: "MSEED"           # waveform output format
+chunk: 86400              # seconds per waveform request (FDSN only)
+wf_source: "auto"         # auto: public S3 day files for SCEDC/NCEDC, else FDSN | fdsn | s3
+
+# Picks (fetch-picks, find-extent, find-pickers); use the box, starttime/endtime and staxml above
+# minmag: 1.0
+# maxmag: 9.0
+request_len: 1           # days per catalog request; a request that times out is split in half
+extent_pad: 5             # find-extent: km added around the events with station picks
+extent_keep: 0.99          # find-extent: fraction of those events the box must hold (e.g. 0.95 drops outliers)
+
+# denoise-periods / pick-periods: shared, so both work on the same periods and input
+# noise_periods: "output/rms/noise_periods/*.csv"   # CSV path/glob from the notebook (default: this)
+# max_periods: 5          # per station, the N quietest low + N noisiest high periods (default: all)
+denoise_prefilter: [1, 45]   # Hz band-pass before denoising/picking ("none" = demean only)
+device: "auto"            # PyTorch models (WaveDenoiser, PhaseNet, EQTransformer): auto | cpu | mps | cuda
+
+# denoise-periods / report-denoise
+deepdenoiser_dir: "external/DeepDenoiser"   # clone of https://github.com/AI4EPS/DeepDenoiser
+denoise_methods: ["wavedenoiser", "deepdenoiser"]
+denoise_window: 1800      # s per noise-level slice (report-denoise histograms)
+denoise_bins: 40          # report-denoise histogram bins
+
+# pick-periods / report-picks
+pick_sources: ["original", "wavedenoiser", "deepdenoiser"]
+pickers: ["phasenet", "eqt", "stalta"]
+pick_weights: "scedc"     # SeisBench pretrained weights for PhaseNet and EQTransformer
+pick_threshold: 0.3       # P/S (and EQTransformer detection) probability
+stalta_band: [2, 20]      # Hz
+stalta_windows: [1, 30]   # s: STA, LTA
+stalta_trigger: [4, 1.5]  # trigger on, off
+picks_bins: 15            # report-picks histogram bins

@@ -1,0 +1,18 @@
+# Python
+__pycache__/
+*.egg-info/
+build/
+dist/
+
+# Jupyter
+.ipynb_checkpoints/
+
+# Editors / OS
+.idea/
+.vscode/
+.DS_Store
+
+# Data and run products (written by the commands)
+output/
+external/
+*.log
